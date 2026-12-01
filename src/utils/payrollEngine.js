@@ -953,6 +953,7 @@ export function computeGovtDueStats(emp, yr, mo, data) {
   const schedOn = {}
   for (const x of (data.schedules || [])) if (x && x.empId === emp.id && x.year === yr && x.month === mo) schedOn[x.day] = ['出勤', 'W', '上午班', '下午班'].includes(x.shift)
   let dueMin = 0, shortMin = 0, makeupMin = 0, lateLeaveDays = 0
+  let normalSumMin = 0, leavePaidMin = 0 // 顯示用：正常工時（每天最多 8h，含週末）與請假實際折抵
   const deficitDates = [], absentDates = [], missingPunchDates = [], makeupDates = []
   const days = new Date(yr, mo, 0).getDate()
   for (let day = 1; day <= days; day++) {
@@ -969,6 +970,7 @@ export function computeGovtDueStats(emp, yr, mo, data) {
     if (hasIn && !hasOut && !onLeave) { missingPunchDates.push(ds); continue }
     const worked = normalDayMinutes(recs, ds, data) + activityExtraOTMinutes(recs, ds, data) + (otMin[ds] || 0)
     const done = Math.min(480, worked + (workday || schedOn[day] ? leaveH * 60 : 0))
+    normalSumMin += Math.min(480, worked); leavePaidMin += done - Math.min(480, worked)
     if (!workday) {
       if (done > 0) { makeupMin += done; makeupDates.push({ date: ds, hours: round2(done / 60) }) }
       continue
@@ -988,6 +990,7 @@ export function computeGovtDueStats(emp, yr, mo, data) {
     absentDays: absentDates.length, absentDates, lateLeaveDays, deficitDates,
     missingPunchDays: missingPunchDates.length, missingPunchDates, suspShortDays: 0, suspShortDates: [],
     govtDue: true, makeupHours: round2(makeupMin / 60), makeupDates,
+    normalSumH: round2(normalSumMin / 60), leavePaidH: round2(leavePaidMin / 60),
   }
 }
 
@@ -1142,6 +1145,8 @@ export function computeCompLedger(emp, data, asOf) {
 
     monthly.push({
       year, month, govtH, scheduledH: sched.scheduledH, govtDue: !!sched.govtDue, makeupHours: sched.makeupHours || 0, makeupDates: sched.makeupDates || [],
+      // 顯示用（2026-12-01 阿慶定）：加班先加權再計入「實際上班」，缺時＝應到 − 實際上班 − 請假折抵
+      ...(sched.govtDue ? (() => { const workedW = round2(sched.normalSumH + accr.weighted); return { normalSumH: sched.normalSumH, leavePaidH: sched.leavePaidH, otWeighted: round2(accr.weighted), workedW, gapW: round2(Math.max(0, sched.scheduledH - workedW - sched.leavePaidH)) } })() : {}),
       deficitHours: sched.deficitHours, deficitDates: sched.deficitDates,
       absentDays: sched.absentDays, absentDates: sched.absentDates, lateLeaveDays: sched.lateLeaveDays,
       missingPunchDays: sched.missingPunchDays, missingPunchDates: sched.missingPunchDates,

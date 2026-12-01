@@ -41,6 +41,7 @@ function dayRows(emp, yr, mo, data, tm) {
     return {
       d, w: W[new Date(d + 'T00:00:00').getDay()], shift: sched[d] || '—', in: pick('上班'), out: pick('下班'),
       normal: h(normalDayMinutes(dp, d, data)), ot: h((otByDate[d] || 0) + activityExtraOTMinutes(dp, d, data)),
+      ...(() => { const t = normalDayMinutes(dp, d, data) + (otByDate[d] || 0) + activityExtraOTMinutes(dp, d, data), o = Math.max(0, t - 480) / 60, w = Math.min(o, 2) * 1.34 + Math.max(0, o - 2) * 1.67; return { due8: h(Math.min(480, t)), over: Math.round(o * 100) / 100, wOver: Math.round(w * 100) / 100, credit: Math.round((Math.min(480, t) / 60 + w) * 100) / 100 } })(),
       leave: lv.join('、'), def: defMap[d] || 0, flags,
     }
   })
@@ -89,12 +90,20 @@ export default function WorkHoursTab() {
         <div key={emp.id} style={{ ...E.card }}>
           <div onClick={() => setOpen(o => o === emp.id ? null : emp.id)} style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', cursor: 'pointer' }}>
             <div style={{ width: '72px', fontWeight: 700, fontSize: '15px', color: E.textPrimary }}>{emp.name}</div>
-            {stat(tm.govtDue ? '應到（上班日×8）' : '排班應到', `${tm.scheduledH ?? 0}h`)}
-            {tm.makeupHours > 0 && stat('假日出勤補回', `${tm.makeupHours}h`)}
-            {stat('實際正常', `${tm.normalH ?? 0}h`)}
-            {stat('請假', `${leaveDays} 天`)}
-            {!hourly && stat('缺時', `${tm.deficitHours ?? 0}h`, tm.deficitHours > 0 ? '#b42318' : null)}
-            {stat('加班→補休', `${tm.accruedHours ?? 0}h`, '#3a6d31')}
+            {tm.workedW != null && !hourly ? <>
+              {stat('應到（上班日×8）', `${tm.scheduledH ?? 0}h`)}
+              {stat('正常工時', `${tm.normalSumH}h`)}
+              {stat('加班（加權後）', `${tm.otWeighted}h`, '#3a6d31')}
+              {stat('實際上班', `${tm.workedW}h`)}
+              {stat('請假', `${leaveDays} 天`)}
+              {stat('缺時', `${tm.gapW}h`, tm.gapW > 0 ? '#b42318' : null)}
+            </> : <>
+              {stat('排班應到', `${tm.scheduledH ?? 0}h`)}
+              {stat('實際正常', `${tm.normalH ?? 0}h`)}
+              {stat('請假', `${leaveDays} 天`)}
+              {!hourly && stat('缺時', `${tm.deficitHours ?? 0}h`, tm.deficitHours > 0 ? '#b42318' : null)}
+              {stat('加班→補休', `${tm.accruedHours ?? 0}h`, '#3a6d31')}
+            </>}
             {(extPend > 0 || extOk > 0) && stat('延續加班', `${extOk}h${extPend ? ` ＋待核 ${extPend}h` : ''}`, extPend ? '#b45309' : '#3a6d31')}
             {!hourly && stat('補休餘額', `${tm.balHours ?? 0}h`)}
             {tm.ledgerOn
@@ -108,19 +117,27 @@ export default function WorkHoursTab() {
             <div style={{ overflowX: 'auto', marginTop: '12px' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
                 <thead><tr style={{ background: E.sandLight }}>
-                  {['日期', '排班', '上班', '下班', '正常', '加班', '請假', '缺時', '備註'].map(x => <th key={x} style={{ ...cell, textAlign: 'left', color: E.textSecond }}>{x}</th>)}
+                  {(tm.workedW != null ? ['日期', '排班', '上班', '下班', '正常（≤8h）', '加班（超過 8h）', '加權後', '計入時數', '請假', '備註'] : ['日期', '排班', '上班', '下班', '正常', '加班', '請假', '缺時', '備註']).map(x => <th key={x} style={{ ...cell, textAlign: 'left', color: E.textSecond }}>{x}</th>)}
                 </tr></thead>
                 <tbody>
                   {dayRows(emp, yr, mo, data, tm).map(r => (
-                    <tr key={r.d} style={{ background: r.def > 0 ? '#fdf3f1' : 'transparent' }}>
+                    <tr key={r.d} style={{ background: tm.workedW == null && r.def > 0 ? '#fdf3f1' : 'transparent' }}>
                       <td style={cell}>{Number(r.d.slice(5, 7))}/{Number(r.d.slice(8))}（{r.w}）</td>
                       <td style={cell}>{r.shift}</td>
                       <td style={cell}>{r.in || '—'}</td>
                       <td style={cell}>{r.out || '—'}</td>
-                      <td style={cell}>{r.normal || ''}</td>
-                      <td style={{ ...cell, color: '#3a6d31' }}>{r.ot || ''}</td>
-                      <td style={cell}>{r.leave}</td>
-                      <td style={{ ...cell, color: '#b42318', fontWeight: r.def ? 700 : 400 }}>{r.def || ''}</td>
+                      {tm.workedW != null ? <>
+                        <td style={cell}>{r.due8 || ''}</td>
+                        <td style={{ ...cell, color: '#3a6d31' }}>{r.over || ''}</td>
+                        <td style={{ ...cell, color: '#3a6d31' }}>{r.wOver || ''}</td>
+                        <td style={{ ...cell, fontWeight: 700 }}>{r.credit || ''}</td>
+                        <td style={cell}>{r.leave}</td>
+                      </> : <>
+                        <td style={cell}>{r.normal || ''}</td>
+                        <td style={{ ...cell, color: '#3a6d31' }}>{r.ot || ''}</td>
+                        <td style={cell}>{r.leave}</td>
+                        <td style={{ ...cell, color: '#b42318', fontWeight: r.def ? 700 : 400 }}>{r.def || ''}</td>
+                      </>}
                       <td style={{ ...cell, whiteSpace: 'normal', color: E.textSecond }}>{r.flags.join('、')}</td>
                     </tr>
                   ))}

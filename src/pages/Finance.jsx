@@ -1826,9 +1826,11 @@ export default function Finance({ tools = false, embedTab = null }) {
             ['打卡時數', `${clockHrs}h`, E.textPrimary],
             isHourly
               ? ['加班時數（×1.0 併薪）', H(slip.hourlyOTHrs), E.green]
-              : ['本月加班 → 補休', tm.accruedHours > 0 ? `+${tm.accruedHours}h` : '—', E.green],
-            ['缺時（少做時數）', isHourly ? '—' : H(tm.deficitHours), tm.deficitHours > 0 && !isHourly ? RED : E.textPrimary],
-            ['補休抵缺時', isHourly ? '—' : H(tm.consumed), E.coffee, (!isHourly && tm.weightedOffset && tm.consumedHours) ? `補休 ${tm.consumedHours}h × 費率` : ''],
+              : tm.workedW != null ? null : ['本月加班 → 補休', tm.accruedHours > 0 ? `+${tm.accruedHours}h` : '—', E.green],
+            ...(!isHourly && tm.workedW != null
+              ? [['正常工時', H(tm.normalSumH), E.textPrimary, '每天最多 8h'], ['加班（加權後）', H(tm.otWeighted), E.green, '超過 8h 的部分 ×1.34／×1.67'], ['實際上班', H(tm.workedW), E.textPrimary, '正常＋加班加權後'], ['缺時', H(tm.gapW), tm.gapW > 0 ? RED : E.textPrimary, '應到 − 實際上班 − 請假折抵']]
+              : [['缺時（少做時數）', isHourly ? '—' : H(tm.deficitHours), tm.deficitHours > 0 && !isHourly ? RED : E.textPrimary]]),
+            ...(tm.workedW != null && !isHourly ? [] : [['補休抵缺時', isHourly ? '—' : H(tm.consumed), E.coffee, (!isHourly && tm.weightedOffset && tm.consumedHours) ? `補休 ${tm.consumedHours}h × 費率` : '']]),
             ...(tm.ledgerOn
               ? [['記入時數帳', H(tm.ledger?.add || 0), (tm.ledger?.add || 0) > 0 ? RED : E.textPrimary, '缺時不扣薪'], ['時數帳餘額', `欠 ${tm.ledger?.close ?? 0}h`, (tm.ledger?.close || 0) > 0 ? RED : E.textPrimary, `期初 ${tm.ledger?.open ?? 0}h${tm.ledger?.opening ? `＋${tm.ledger.opening}h` : ''}${tm.ledger?.offsetByComp ? `，補休抵 ${tm.ledger.offsetByComp}h` : ''}`]]
               : [['缺時扣薪時數', isHourly ? '—' : H(tm.dockHours), tm.dockHours > 0 ? RED : E.textPrimary]]),
@@ -1836,7 +1838,7 @@ export default function Finance({ tools = false, embedTab = null }) {
             ['遲到 / 早退', D(tm.lateLeaveDays), tm.lateLeaveDays > 0 ? AMBER : E.textPrimary],
           ]
           const dateNotes = [
-            !isHourly && tm.deficitDates?.length ? ['缺時', [...tm.deficitDates].sort((a, b) => a.date.localeCompare(b.date)).map(x => `${md(x.date)} ${x.hours}h`).join('、'), RED] : null,
+            !isHourly && tm.workedW == null && tm.deficitDates?.length ? ['缺時', [...tm.deficitDates].sort((a, b) => a.date.localeCompare(b.date)).map(x => `${md(x.date)} ${x.hours}h`).join('、'), RED] : null,
             tm.missingPunchDates?.length ? ['待補登', [...tm.missingPunchDates].sort().map(md).join('、') + '（補登下班卡後才會計算）', AMBER] : null,
           ].filter(Boolean)
 
@@ -1881,7 +1883,7 @@ export default function Finance({ tools = false, embedTab = null }) {
               <div style={{ ...E.card }}>
                 {secTitle(isHourly ? '工時（時薪制）' : '工時')}
                 <div style={{ display:'grid', gridTemplateColumns: mob ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap:'8px' }}>
-                  {timeItems.map(([label, value, color]) => (
+                  {timeItems.filter(Boolean).map(([label, value, color]) => (
                     <div key={label} style={{ backgroundColor:E.sandLight, borderRadius:'8px', padding:'8px 10px' }}>
                       <div style={{ fontSize:'11px', color:E.textMuted, lineHeight:1.3 }}>{label}</div>
                       <div style={{ fontSize:'16px', fontWeight:'700', color, marginTop:'2px' }}>{value}</div>
@@ -1898,6 +1900,7 @@ export default function Finance({ tools = false, embedTab = null }) {
                 <div style={{ fontSize:'11px', color:E.textMuted, marginTop:'10px', lineHeight:1.6 }}>
                   {isHourly
                     ? '時薪制：（實際打卡時數 ＋ 有薪假時數 ＋ 加班時數）× 時薪。有薪假一天 8h、病假一天 4h、事假不計；只有打了上下班卡的日子才有時數。'
+                    : tm.workedW != null ? `實際上班＝正常工時（每天最多 8 小時，週末也算）＋加班加權後（當天超過 8 小時的部分，前 2 小時 ×1.34、之後 ×1.67）。缺時＝應到（政府上班日 × 8 小時）− 實際上班 − 請假折抵，${tm.ledgerOn ? '記入時數帳、不扣薪' : '依時薪扣薪'}。今天和未來的日子還沒結束，不計。`
                     : (tm.ledgerOn ? '缺時＝應到（2026/11 起為政府上班日 × 8 小時）而少做的時數（已扣除請假折抵）。先用補休抵，剩下的記入時數帳、不扣薪。今天和未來的日子還沒結束，不計缺時。' : '缺時＝應到（2026/11 起為政府上班日 × 8 小時）而少做的時數（已扣除請假折抵）。先用補休抵，不夠才扣薪。今天和未來的日子還沒結束，不計缺時。')}
                 </div>
               </div>
@@ -2042,14 +2045,14 @@ export default function Finance({ tools = false, embedTab = null }) {
                   <div style={{ marginBottom:'12px' }}>
                     <h3 style={{ fontSize:'14px', fontWeight:'700', color:E.textPrimary, margin:'0 0 4px' }}>🌊 補休 / 特休 / 季結總覽</h3>
                     <p style={{ fontSize:'12px', color:E.textMuted, margin:0 }}>
-                      加班打卡自動轉補休 · 月缺口先扣補休、不足扣薪 · 季底（6/9/12月）未休折現。2026/6 起算。
+                      加班依費率加權後計入實際上班 · 缺時＝應到 − 實際上班 − 請假折抵，不足扣薪（時數帳者記帳） · 季底（6/9/12月）未休折現。2026/6 起算。
                     </p>
                   </div>
                   <div style={{ overflowX:'auto' }}>
                     <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'12px', minWidth:'640px' }}>
                       <thead>
                         <tr style={{ backgroundColor:E.sandLight }}>
-                          {['員工','本月加班→補休','補休餘額','本月缺口','缺口扣薪','特休剩餘', isQuarterEnd ? '本季折現' : ''].filter(Boolean).map(h => (
+                          {['員工','本月加班（加權後）','補休餘額','本月缺時','缺時扣薪','特休剩餘', isQuarterEnd ? '本季折現' : ''].filter(Boolean).map(h => (
                             <th key={h} style={{ textAlign: h==='員工'?'left':'right', padding:'8px 12px', fontWeight:'600', color:E.textSecond, whiteSpace:'nowrap' }}>{h}</th>
                           ))}
                         </tr>
@@ -2064,9 +2067,9 @@ export default function Finance({ tools = false, embedTab = null }) {
                           return (
                             <tr key={emp.id} style={{ borderBottom:`1px solid ${E.divider}`, backgroundColor: i%2===0?'transparent':'#faf7f2' }}>
                               <td style={{ padding:'8px 12px', fontWeight:'600', color:E.textPrimary, whiteSpace:'nowrap' }}>{emp.name}</td>
-                              <td style={{ padding:'8px 12px', textAlign:'right', color: thisMonth.accruedHours>0?E.green:E.textMuted, fontWeight: thisMonth.accruedHours>0?'700':'400' }}>{thisMonth.accruedHours>0?`+${thisMonth.accruedHours}h`:'—'}</td>
+                              <td style={{ padding:'8px 12px', textAlign:'right', color: thisMonth.accruedHours>0?E.green:E.textMuted, fontWeight: thisMonth.accruedHours>0?'700':'400' }}>{thisMonth.accruedHours>0?`+${thisMonth.workedW != null ? thisMonth.otWeighted : thisMonth.accruedHours}h`:'—'}</td>
                               <td style={{ padding:'8px 12px', textAlign:'right', fontWeight:'700', color:E.coffee }}>{thisMonth.balHours}h</td>
-                              <td style={{ padding:'8px 12px', textAlign:'right', color: thisMonth.shortfall>0?'#b45309':E.textMuted }}>{thisMonth.shortfall>0?`${thisMonth.shortfall}h`:'—'}</td>
+                              <td style={{ padding:'8px 12px', textAlign:'right', color: (thisMonth.workedW != null ? thisMonth.gapW : thisMonth.shortfall)>0?'#b45309':E.textMuted }}>{(thisMonth.workedW != null ? thisMonth.gapW : thisMonth.shortfall)>0?`${thisMonth.workedW != null ? thisMonth.gapW : thisMonth.shortfall}h`:'—'}</td>
                               <td style={{ padding:'8px 12px', textAlign:'right', color: thisMonth.ledgerOn ? '#b45309' : thisMonth.dockAmount>0?'#c04030':E.textMuted, fontWeight: (thisMonth.ledgerOn || thisMonth.dockAmount>0)?'700':'400' }}>{thisMonth.ledgerOn ? `時數帳 欠${thisMonth.ledger?.close ?? 0}h` : thisMonth.dockAmount>0?`-NT${thisMonth.dockAmount.toLocaleString()}`:'—'}</td>
                               <td style={{ padding:'8px 12px', textAlign:'right', color: emp.hireDate?E.textSecond:'#c08a30' }}>{emp.hireDate?`${al.remainingDays}天`:'未填到職日'}</td>
                               {isQuarterEnd && <td style={{ padding:'8px 12px', textAlign:'right', fontWeight:'700', color: settle?'#1a56a0':E.textMuted }}>{settle?`NT$${settle.amount.toLocaleString()}`:'—'}</td>}
