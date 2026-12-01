@@ -65,7 +65,7 @@
   ⚠️ 判斷「有沒有明細」務必先擋 `null`：節點不存在時 onValue 回 null，`Number(null) === 0`，
   用 `Number.isFinite` 直接判會把「沒有明細」變成「實領 0 元」（寫這版時踩過）。
   薪資頁預設月份同時改為**上個月**（結算中的那個月），當月／未來月份在月份選擇器旁標示進行中、無資料。
-- **薪資明細流程**：每月 5 號 Netlify 排程函式 `netlify/functions/monthly-drafts.mjs`（與手動版
+- **薪資明細流程**：每月 1 號 12:00 Netlify 排程函式 `netlify/functions/monthly-drafts.mjs`（與手動版
   `node ops/monthly-statements.mjs [YYYY-MM] --upload` 共用 `ops/lib/statements-core.mjs`）→ 草稿存 `/payDrafts/<empId>/<YYYY-MM>`（只有管理員看得到）→
   阿慶在薪資頁審核按「審核通過，發布」→ 存 `/payStatements/…`，員工點開確認；人工調整後用
   `node ops/publish-statement.mjs <姓名> <YYYY-MM> <html> --net=<實領>` 發布

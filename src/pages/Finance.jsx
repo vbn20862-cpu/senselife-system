@@ -98,7 +98,7 @@ export default function Finance({ tools = false, embedTab = null }) {
   const now = new Date()
   const ymOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
   const thisMonthYM = ymOf(now)
-  // 薪資頁預設停在「上個月」＝實際在結算的薪資月份（明細也是每月 5 號產上個月的）。
+  // 薪資頁預設停在「上個月」＝實際在結算的薪資月份（明細也是每月 1 號產上個月的）。
   // 當月還沒過完，實領只是做到今天為止的半成品，預設顯示會被當成結算金額誤讀（2026-11-10 阿慶指出）。
   const [payrollMonth, setPayrollMonth] = useState(ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1)))
   const [salaryEditEmp, setSalaryEditEmp] = useState(null)

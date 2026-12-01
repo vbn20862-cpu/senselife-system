@@ -7,7 +7,7 @@ import { localTimestamp } from '../utils/salaryCalc'
 import { useApp } from '../context/AppContext'
 
 // 已審核薪資明細：存在 /payStatements/<empId>/<YYYY-MM>（不放 appData，點開才讀，避免拖慢全站同步）
-// 草稿：每月 5 號雲端例行任務跑 ops/monthly-statements.mjs --upload 寫入 /payDrafts/<empId>/<YYYY-MM>
+// 草稿：每月 1 號雲端例行任務跑 ops/monthly-statements.mjs --upload 寫入 /payDrafts/<empId>/<YYYY-MM>
 //   只有管理員看得到；審核後按「發布」→ 複製到 payStatements（加上已審核標記）並刪除草稿，
 // 記帳：員工按「我已確認」時，把實領記一筆 Admin_sl／人事／人事費用 支出帳，日期＝薪資月份的次月 16 日（發薪日）
 //   同員工同月份已有則更新該筆，不重複

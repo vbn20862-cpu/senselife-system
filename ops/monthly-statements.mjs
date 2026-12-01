@@ -2,7 +2,7 @@
 // 用法：node ops/monthly-statements.mjs [YYYY-MM] [--upload]　（省略月份＝上個月）
 //   --upload：同時把草稿存到 Firebase /payDrafts/<empId>/<YYYY-MM>（員工看不到），阿慶在系統薪資頁審核後按「發布」
 // 輸出：~/senselife-statements/<YYYY-MM>/<姓名>.html／.pdf＋摘要.txt（含個資，放 repo 外）
-// 每月 5 號的自動版是 Netlify 排程函式 netlify/functions/monthly-drafts.mjs，兩者共用 ops/lib/statements-core.mjs
+// 每月 1 號的自動版是 Netlify 排程函式 netlify/functions/monthly-drafts.mjs，兩者共用 ops/lib/statements-core.mjs
 process.env.TZ = 'Asia/Taipei'
 import { fbGet, fbWrite } from './_fb.mjs'
 import { buildStatements, defaultTargetMonth } from './lib/statements-core.mjs'
