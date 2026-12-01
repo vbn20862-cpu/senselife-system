@@ -152,7 +152,7 @@ HR.jsx 內舊的 attendance_old、clockin_old、accounts 區塊已不顯示，�
   規則：當期以勞務補足的時數 × 122.92 退還、未補足的扣回（無條件捨去）。
   **第 2 期（10 月）已於 2026-11-10 補進 10 月草稿**（當月未補足→全額扣回），待在薪資頁審核發布；金額見草稿本身。
   ⚠️ **10 月草稿不要再跑 `ops/monthly-statements.mjs 2026-10`**，會整份覆蓋、沖掉第 2 期那段；真要重跑，重跑後必須再補一次。
-  🔴 **第 3 期（11 月）22h 同樣要人工補**：12/5 自動草稿產生後加進 11 月草稿（第 2 期的作法見 git log 2026-11-10）。
+  ✅ **第 3 期（11 月）22h 已於 2026-12-01 加進 11 月明細並發布**（11 月仍缺時 23.38h、無多餘勞務→全額扣回 2,704，本次應領 25,378）；三期處理完畢。
   自動版 monthly-drafts／手動版 monthly-statements 都不會自己加這段。
 - Netlify 已升級 Pro（2026-10-16），push main 自動部署恢復；雲端建置若被 secrets scanning 擋，看 netlify.toml 的
   SECRETS_SCAN_* 設定（Firebase web key、VITE_ 金鑰皆為前端公開值）；備援仍可 `npx netlify-cli deploy --prod --dir=dist`
