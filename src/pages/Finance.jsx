@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { Plus, Trash2, Search, CreditCard, ChevronLeft, Pencil, Download, Receipt, Filter } from 'lucide-react'
 import Modal from '../components/Modal'
 import MileageClaim from '../components/finance/MileageClaim'
+import BankBranchPicker from '../components/finance/BankBranchPicker'
 import PayStatements, { PayDraftsOverview } from '../components/PayStatements'
 import { E, STATUS, useIsMobile } from '../styles/earth'
 import { exportFinance } from '../utils/exportExcel'
@@ -567,6 +568,11 @@ export default function Finance({ tools = false, embedTab = null }) {
                           {pay.invoiceNo ? ` · 憑證：${pay.invoiceNo}` : ''}
                         </div>
                         {pay.note && <div style={{ fontSize: '12px', color: E.textMuted, marginTop: '2px' }}>{pay.note}</div>}
+                        {pay.esunPrefill && (
+                          <div style={{ fontSize: '11px', color: E.green, marginTop: '4px' }}>
+                            玉山預填：{pay.esunPrefill.status} · {pay.esunPrefill.at} · {pay.esunPrefill.by} · {pay.esunPrefill.payee}｜{pay.esunPrefill.bank}{pay.esunPrefill.branch ? ` ${pay.esunPrefill.branch}` : ''}
+                          </div>
+                        )}
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
                         <div style={{ fontSize: '16px', fontWeight: '700', color: isOverdue ? '#c04030' : E.textPrimary }}>NT${Number(pay.amount).toLocaleString()}</div>
@@ -1336,7 +1342,7 @@ export default function Finance({ tools = false, embedTab = null }) {
                           {b.type === 'employee' ? '員工' : '廠商'}
                         </span>
                       </div>
-                      <div style={{ fontSize: '13px', color: E.textSecond, marginTop: '6px' }}>{b.bank}</div>
+                      <div style={{ fontSize: '13px', color: E.textSecond, marginTop: '6px' }}>{b.bank}{b.branch ? `　${b.branchCode ? b.branchCode + ' ' : ''}${b.branch}` : ''}</div>
                       <div style={{ fontSize: '16px', fontWeight: '700', color: E.textPrimary, marginTop: '3px', letterSpacing: '0.12em' }}>{b.account}</div>
                       {b.note && <div style={{ fontSize: '11px', color: E.textMuted, marginTop: '4px' }}>{b.note}</div>}
                       {b.updatedBy && <div style={{ fontSize: '11px', color: E.textMuted, marginTop: '4px', fontStyle: 'italic' }}>最後編輯：{b.updatedBy} · {b.updatedAt}</div>}
@@ -1573,12 +1579,13 @@ export default function Finance({ tools = false, embedTab = null }) {
       {showAddBank && (
         <Modal title="新增匯款帳戶" onClose={() => setShowAddBank(false)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {[['姓名 / 公司名稱 *','name'],['銀行 / 郵局','bank'],['帳號 *','account']].map(([label,key]) => (
+            {[['姓名 / 公司名稱 *','name'],['帳號 *','account']].map(([label,key]) => (
               <div key={key}>
                 <label style={{ fontSize: '12px', color: E.textSecond, display: 'block', marginBottom: '4px' }}>{label}</label>
                 <input value={newBank[key]} onChange={e => setNewBank(p => ({ ...p, [key]: e.target.value }))} style={E.input} />
               </div>
             ))}
+            <BankBranchPicker idPrefix="newBank" value={newBank} onChange={patch => setNewBank(p => ({ ...p, ...patch }))} />
             <div>
               <label style={{ fontSize: '12px', color: E.textSecond, display: 'block', marginBottom: '4px' }}>類型</label>
               <select value={newBank.type} onChange={e => setNewBank(p => ({ ...p, type: e.target.value }))} style={{ ...E.input, cursor: 'pointer' }}>
@@ -1731,12 +1738,13 @@ export default function Finance({ tools = false, embedTab = null }) {
       {editBank && (
         <Modal title="編輯匯款帳戶" onClose={() => setEditBank(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {[['姓名 / 公司名稱','name'],['銀行 / 郵局','bank'],['帳號','account']].map(([label,key]) => (
+            {[['姓名 / 公司名稱','name'],['帳號','account']].map(([label,key]) => (
               <div key={key}>
                 <label style={{ fontSize: '12px', color: E.textSecond, display: 'block', marginBottom: '4px' }}>{label}</label>
                 <input value={editBank[key] ?? ''} onChange={e => setEditBank(p => ({ ...p, [key]: e.target.value }))} style={E.input} />
               </div>
             ))}
+            <BankBranchPicker idPrefix="editBank" resolveKey={String(editBank.id)} value={editBank} onChange={patch => setEditBank(p => ({ ...p, ...patch }))} />
             <div>
               <label style={{ fontSize: '12px', color: E.textSecond, display: 'block', marginBottom: '4px' }}>類型</label>
               <select value={editBank.type} onChange={e => setEditBank(p => ({ ...p, type: e.target.value }))} style={{ ...E.input, cursor: 'pointer' }}>
