@@ -12,6 +12,7 @@ import HR from './pages/HR'
 import Leave from './pages/Leave'
 import AttendanceReview from './pages/AttendanceReview'
 import CRM from './pages/CRM'
+import EsunRemit from './pages/EsunRemit'
 import Dispatch from './pages/Dispatch'
 import Guide from './pages/Guide'
 import Assets from './pages/Assets'
@@ -106,6 +107,7 @@ export default function App() {
                         <Route path="/guide"        element={<Guide />} />
                         <Route path="/assets"       element={<Assets />} />
                         <Route path="/crm"          element={<CRM />} />
+                        <Route path="/esun-remit"   element={<RequireAdmin><EsunRemit /></RequireAdmin>} />
                         <Route path="/history"       element={<History />} />
                         <Route path="/announcements" element={<Announcements />} />
                         <Route path="/documents"    element={<Documents />} />

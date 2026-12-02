@@ -19,6 +19,7 @@ const NAV_MAIN = [
 
 const NAV_EXPAND = [
   { to: '/finance-tools', icon: DollarSign,     label: '財務工具' },
+  { to: '/esun-remit',    icon: DollarSign,     label: '玉山匯款', adminOnly: true },
   { to: '/assets',        icon: Package,        label: '公司財產' },
   { to: '/logs',          icon: History,        label: '操作紀錄', adminOnly: true },
   { to: '/design',        icon: Kanban,         label: '執行追蹤(舊)' },
