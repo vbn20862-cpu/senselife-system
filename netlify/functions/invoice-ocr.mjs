@@ -132,6 +132,8 @@ ${items.length ? `品項明細：\n${items.join('\n')}` : `摘要：${String(c.s
     console.error('[invoice-ocr]', err)
     if (err.status === 422 || err.status === 502) return json({ error: err.message }, err.status)
     if (err instanceof Anthropic.AuthenticationError) return json({ error: '辨識金鑰無效，請通知管理員' }, 500)
+    // API 額度用完：前端照樣讓員工送出（進待判讀），之後額度恢復按「重新判讀」，或在 Claude Code 用訂閱批次補（ops/invoice-pending.mjs）
+    if (/credit balance is too low/i.test(String(err.message || ''))) return json({ error: 'AI 判讀暫停中（額度用完）', code: 'no_credit' }, 402)
     if (err instanceof Anthropic.RateLimitError) return json({ error: '辨識太頻繁，稍等一下再試' }, 429)
     return json({ error: String(err.message || err).slice(0, 200) }, 500)
   }

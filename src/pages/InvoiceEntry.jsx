@@ -2,7 +2,8 @@
 // 流程：員工拍照（可一次選多張）→ 讀電子發票 QR（免費）帶出號碼／日期／金額／統編／品項，再請 AI 依明細判科目；
 //   讀不到 QR 的整張送 AI 判讀（欄位＋品項＋科目）→ 員工核對、選案件、選誰付的 → 送出入帳（Netlify 函式 invoice-ocr，ANTHROPIC_API_KEY）
 // 備援：AI 沒回應（金鑰沒設、斷線）時照樣可送出，標 aiPending（待判讀），照片存 /invoicePhotos/<id>，
-//   管理員在「待判讀」分頁按「重新判讀」再送一次 AI（rejudge），或直接自己選科目
+//   管理員在「待判讀」分頁按「重新判讀」再送一次 AI（rejudge），或直接自己選科目；
+//   API 額度用完時改用訂閱：在 Claude Code 說「判讀發票」（node ops/invoice-pending.mjs → 判讀 → node ops/invoice-apply.mjs）
 // 老闆只看「有疑問」的（needsReview），紙本交給老闆後在這頁勾「已收紙本」（paperReceived）
 // 帳目欄位沿用 expenses；新增：sellerTaxId、buyerTaxId、invoiceSource(qr|photo|manual)、invoiceSummary、invoiceItems、
 // aiPending、pendingFields、hasPhoto、categoryBy、needsReview、reviewReasons、paperReceived、reviewedBy/At、paperBy/At
@@ -99,7 +100,7 @@ export default function InvoiceEntry() {
       const r = await aiClassify({ vendor: it.vendor, items, summary: it.summary }, learnedText)
       set(key, { category: r.category, catReason: `依明細：${r.categoryReason || ''}`, catSure: !!r.categorySure, catBusy: false })
     } catch (err) {
-      set(key, { catBusy: false, catReason: `沒判出來（${err.message || err}），可自己選或空著` })
+      set(key, { catBusy: false, catReason: `${err.message || err}，科目可自己選，或空著送出給管理員補` })
     }
   }
 
@@ -306,7 +307,7 @@ export default function InvoiceEntry() {
                   <div><label style={label}>金額（含稅）</label><input type="number" value={it.amount} onChange={e => set(it.key, { amount: e.target.value })} style={inp} /></div>
                   <div><label style={label}>廠商</label><input value={it.vendor} onChange={e => set(it.key, { vendor: e.target.value })} placeholder="賣方名稱" style={inp} /></div>
                 </div>
-                {it.source === 'photo' && <div style={{ fontSize: '12px', color: '#8a5a00' }}>這張現在沒判讀到{it.aiError ? `（${it.aiError}）` : ''}。看得清楚的欄位可以先填，空著也可以送出，管理員之後會照照片補上。</div>}
+                {it.source === 'photo' && <div style={{ fontSize: '12px', color: '#8a5a00' }}>這張現在沒判讀到{it.aiError ? `（${it.aiError}）` : ''}。看得清楚的欄位請先填，空著也可以送出，管理員之後會照照片補上。</div>}
                 <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr' : '2fr 1.4fr 1fr 110px', gap: '8px' }}>
                   <div><label style={label}>案件 *</label>
                     <select value={it.project} onChange={e => set(it.key, { project: e.target.value })} style={inp}>
@@ -360,7 +361,7 @@ export default function InvoiceEntry() {
       {view === 'ai' && isAdmin && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ ...E.card, padding: '12px 14px', fontSize: '12px', color: E.textSecond, lineHeight: 1.7, display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ flex: '1 1 260px' }}>這些是 AI 當下沒判出來（斷線、額度）或員工選「不確定」的。按「重新判讀」再送一次 AI，或直接自己選科目。</span>
+            <span style={{ flex: '1 1 260px' }}>這些是 AI 當下沒判出來（斷線、額度）或員工選「不確定」的。按「重新判讀」再送一次 AI，或直接自己選科目。API 額度用完時「重新判讀」也會失敗，這時在電腦的 Claude Code 說「<b>判讀發票</b>」，改用訂閱一次補完。</span>
             {aiList.length > 1 && <button onClick={async () => { for (const e of aiList) await rejudge(e) }} disabled={Object.values(rej).some(v => v === 'busy')} style={{ ...E.btnPrimary, fontSize: '12px' }}>全部重新判讀</button>}
           </div>
           {!aiList.length && <div style={{ ...E.card, textAlign: 'center', color: E.textMuted, fontSize: '13px', padding: '28px' }}>沒有待判讀的發票</div>}
