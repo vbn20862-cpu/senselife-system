@@ -9,6 +9,8 @@ import MileageClaim from '../components/finance/MileageClaim'
 import BankBranchPicker from '../components/finance/BankBranchPicker'
 import PayStatements, { PayDraftsOverview } from '../components/PayStatements'
 import { E, STATUS, useIsMobile } from '../styles/earth'
+import { EXPENSE_CATEGORIES, CATEGORY_NAMES } from '../utils/categories'
+import { makeFix } from '../utils/invoiceRules'
 import { exportFinance } from '../utils/exportExcel'
 import { MONTHS, GOVT_WORK_DAYS, computeEmpMonthClockHours } from '../utils/salaryCalc'
 import { hourlyRate, computeCompLedger, annualLeaveStatus, annualLeavePayout, computeHourlyHolidayPremium, computeHourlyOTHours, computeHourlyOTPremiumHours, effectiveSetting, leavesInMonth, leaveEffectiveHoursInMonth, sickLeaveCap, sickLeaveFactorMap } from '../utils/payrollEngine'
@@ -224,7 +226,7 @@ export default function Finance({ tools = false, embedTab = null }) {
       const maxNum = (d.expenses || []).reduce((mx, e) => { const m = e.id?.match?.(/(\d+)$/); return m ? Math.max(mx, parseInt(m[1])) : mx }, 0)
       const expEntry = {
         id: `slm26-${String(maxNum + 1).padStart(3, '0')}`, date: r.date, direction: '支出', project: r.project,
-        category: r.category || '交通', account: r.account || '旅費', amount: Number(r.amount),
+        category: r.category || '交通旅費', account: r.account || '旅費', amount: Number(r.amount),
         vendor: r.vendor || '自用車里程', method: r.method || '轉帳', receiptNo: '', noReceipt: true,
         note: `${r.description}（${r.person} 報支）`, serialNo: r.serialNo || '', linkedReimbursementId: r.id,
       }
@@ -1434,7 +1436,7 @@ export default function Finance({ tools = false, embedTab = null }) {
               <label style={{ fontSize: '12px', color: E.textSecond, display: 'block', marginBottom: '4px' }}>支出類別</label>
               <select value={newR.category} onChange={e => setNewR(p => ({ ...p, category: e.target.value }))} style={{ ...E.input, cursor: 'pointer' }}>
                 <option value="">— 請選擇 —</option>
-                {expCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                {EXPENSE_CATEGORIES.map(([n, d]) => <option key={n} value={n}>{n}（{d}）</option>)}
               </select>
             </div>
             <div>
@@ -2334,8 +2336,7 @@ export default function Finance({ tools = false, embedTab = null }) {
               ) : (
                 <select value={newExp.category} onChange={e => { if (e.target.value === '__custom__') setNewExp(p => ({ ...p, _catCustom: true, category: '' })); else setNewExp(p => ({ ...p, category: e.target.value })) }} style={E.input}>
                   <option value="">— 請選擇 —</option>
-                  {expAccounts.map(c => <option key={c} value={c}>{c}</option>)}
-                  <option value="__custom__">＋ 自訂新科目</option>
+                  {EXPENSE_CATEGORIES.map(([n, d]) => <option key={n} value={n}>{n}（{d}）</option>)}
                 </select>
               )}
             </div>
@@ -2476,8 +2477,8 @@ export default function Finance({ tools = false, embedTab = null }) {
               ) : (
                 <select value={editExp.category || ''} onChange={e => { if (e.target.value === '__custom__') setEditExp(p => ({ ...p, _catCustom: true, category: '' })); else setEditExp(p => ({ ...p, category: e.target.value })) }} style={E.input}>
                   <option value="">— 請選擇 —</option>
-                  {expAccounts.map(c => <option key={c} value={c}>{c}</option>)}
-                  <option value="__custom__">＋ 自訂新科目</option>
+                  {editExp.category && !CATEGORY_NAMES.includes(editExp.category) && <option value={editExp.category}>{editExp.category}（舊科目，請改選）</option>}
+                  {EXPENSE_CATEGORIES.map(([n, d]) => <option key={n} value={n}>{n}（{d}）</option>)}
                 </select>
               )}
             </div>
@@ -2504,7 +2505,11 @@ export default function Finance({ tools = false, embedTab = null }) {
                 if (!editExp.date || !editExp.vendor || !editExp.amount) return
                 const who = currentUser?.name || currentUser?.username || '未知'
                 const { _catCustom: _c, ...cleanEdit } = editExp
-                updateItem('expenses', editExp.id, { ...cleanEdit, amount: Number(editExp.amount) })
+                // 發票登錄進來的帳：管理員改科目 → 記成改正例子，AI 之後照這樣判（src/utils/invoiceRules.js）
+                const before = (data.expenses || []).find(x => x && x.id === editExp.id)
+                const learn = isAdmin && before?.invoiceSource && editExp.category && before.category !== editExp.category
+                updateItem('expenses', editExp.id, { ...cleanEdit, amount: Number(editExp.amount), ...(learn ? { categoryBy: '管理員改正', aiPending: false } : {}) })
+                if (learn) addItem('invoiceRules', makeFix(before, before.category, editExp.category, '', who))
                 logEdit({ user: who, action: '編輯', entityType: '帳目', entityName: editExp.vendor, summary: `${editExp.project} NT$${Number(editExp.amount).toLocaleString()}` })
                 setEditExp(null)
               }}

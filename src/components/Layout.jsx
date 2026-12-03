@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FolderKanban, Kanban, DollarSign, Users, Package, Menu, X, Megaphone, FolderOpen, Upload, ChevronDown, LogOut, ClipboardCheck, Shield, History, MessageSquarePlus, Bug, Lightbulb, HelpCircle, Send, WifiOff, Wifi, CalendarClock, CalendarOff, Building2 } from 'lucide-react'
+import { LayoutDashboard, FolderKanban, Kanban, DollarSign, Users, Package, Menu, X, Megaphone, FolderOpen, Upload, ChevronDown, LogOut, ClipboardCheck, Shield, History, MessageSquarePlus, Bug, Lightbulb, HelpCircle, Send, WifiOff, Wifi, CalendarClock, CalendarOff, Building2, Receipt } from 'lucide-react'
 import logo from '../assets/logo.jpeg'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
@@ -13,6 +13,7 @@ const NAV_MAIN = [
   { to: '/dispatch',   icon: ClipboardCheck,  label: '交辦任務' },
   { to: '/projects',   icon: FolderKanban,    label: '案件管理' },
   { to: '/finance',    icon: DollarSign,      label: '財務管理' },
+  { to: '/invoice',    icon: Receipt,         label: '發票登錄' },
   { to: '/hr',         icon: Users,           label: '人事管理' },
   { to: '/crm',        icon: Building2,       label: '客戶與廠商' },
 ]
@@ -85,6 +86,7 @@ export default function Layout({ children }) {
   const { addItem, data } = useApp()
   const myEmpId = (data.employees || []).find(e => e && e.name === currentUser?.name)?.id
   const financeCount = isAdmin ? (data.reimbursements || []).filter(r => r && r.status === '待審核').length : 0
+  const invoiceCount = isAdmin ? (data.expenses || []).filter(e => e && (e.needsReview || e.aiPending)).length : 0
   const reviewCount = isAdmin
     ? pendingReviewCount(data) + (data.leaveRequests || []).filter(x => x && x.status === '待審核').length
     : myMissingPunches(data, myEmpId).length
@@ -160,6 +162,7 @@ export default function Layout({ children }) {
             <div key={to} onClick={() => setOpen(false)} style={{ position: 'relative' }}>
               <NavItem to={to} icon={icon} label={label} end={to === '/'} />
               {to === '/finance' && financeCount > 0 && <span title="費用報支待審核" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: '#c0202a', color: '#fff', fontSize: '11px', fontWeight: 700, borderRadius: '999px', padding: '1px 7px', pointerEvents: 'none' }}>{financeCount}</span>}
+              {to === '/invoice' && invoiceCount > 0 && <span title="發票待判讀＋待審核" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: '#c0202a', color: '#fff', fontSize: '11px', fontWeight: 700, borderRadius: '999px', padding: '1px 7px', pointerEvents: 'none' }}>{invoiceCount}</span>}
               {to === '/hr' && reviewCount > 0 && <span title={isAdmin ? '人事待處理（延續加班待核准＋缺下班卡＋待審請假）' : '你有缺下班卡的日子，請聯絡管理員補登'} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: '#c0202a', color: '#fff', fontSize: '11px', fontWeight: 700, borderRadius: '999px', padding: '1px 7px', pointerEvents: 'none' }}>{reviewCount}</span>}
             </div>
           ))}

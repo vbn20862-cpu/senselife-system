@@ -51,7 +51,7 @@ export default function PayStatements({ emp, isAdmin, viewerName }) {
   function bookSalary(d) {
     const key = `${emp.id}/${d.key}`, [y, m] = (d.month || d.key).split('-').map(Number)
     const payDate = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-16`
-    const fields = { date: payDate, direction: '支出', project: 'Admin_sl', category: '人事', account: '人事費用',
+    const fields = { date: payDate, direction: '支出', project: 'Admin_sl', category: '人事費用', account: '人事費用',
       amount: Math.round(Number(d.net)), vendor: emp.name, method: '轉帳', receiptNo: '', noReceipt: true, noReceiptNote: '薪資',
       note: `${y} 年 ${m} 月薪資（員工確認薪資明細後自動入帳）`, payStatementKey: key }
     const who = viewerName || emp.name

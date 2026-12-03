@@ -33,7 +33,7 @@ export default function MileageClaim({ data, isAdmin, currentUser, onSubmit, onC
     const route = [f.origin, ...f.waypoints.filter(w => w.trim()), f.destination].join(' → ')
     onSubmit({
       date: f.date, person: f.person.trim(), project: f.project, method: '轉帳',
-      vendor: '自用車里程', receiptNo: '', category: '交通', account: '旅費',
+      vendor: '自用車里程', receiptNo: '', category: '交通旅費', account: '旅費',
       description: `交通費（自用車）${f.purpose.trim()}：${route}，${calc.km} 公里`,
       amount: calc.km * MILEAGE_RATE, status: '待審核', claimType: 'mileage',
       mileage: { origin: f.origin.trim(), waypoints: f.waypoints.filter(w => w.trim()), destination: f.destination.trim(), meters: calc.meters, km: calc.km, rate: MILEAGE_RATE, mapUrl: calc.mapUrl, purpose: f.purpose.trim() },

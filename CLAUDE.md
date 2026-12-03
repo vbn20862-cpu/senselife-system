@@ -92,6 +92,19 @@
   員工送出「待審核」（不入帳），管理員核准才入帳目（科目 旅費、類別 交通）轉待還款，駁回要寫理由。其他交通（客運火車計程車過路停車）一般報支實報實銷。財務管理紅點＝待審核報支
 - 交辦（dispatches）＝執行主系統，扁平一列一事；帳務缺欄進紅字不計預算；發票號硬擋
 
+## 發票登錄（2026-12-04 定案：拍照即時 AI 判讀，全程用 API 金鑰，不用訂閱）
+
+- 頁面 `/invoice`（`src/pages/InvoiceEntry.jsx`）：員工拍照 → 前端讀電子發票 QR（`src/utils/einvoice.js`，免費）＋ AI 依品項判科目；
+  讀不到 QR 的整張送 AI 讀欄位／品項／科目 → 員工核對、選案件、選「誰付的」→ 送出即入帳目。
+  AI 走 `netlify/functions/invoice-ocr.mjs`（Netlify 環境變數 `ANTHROPIC_API_KEY`，只放 Netlify；只接受本站來源）。賣方名稱查商業司：`company-name.mjs`。
+- 科目固定 14 個：`src/utils/categories.js`（帳目頁、報支、發票、AI 共用）。判斷依「買了什麼」（品項／摘要），不是店名；開譜一律活動執行。
+- **誰付的**（必填）：公司付／某員工代墊。代墊 → 同時在 reimbursements 記一筆「待還款」（`source:'invoice'`、`linkedExpenseId`），帳目帶 `paidBy`、`linkedReimbursementId`。
+- 進「待審核」（needsReview）：員工勾不確定、買方統編不是公司、AI 沒把握、改過 QR 值、沒發票號。紙本收到在「紙本未收」勾。
+- **學習**（`src/utils/invoiceRules.js`，資料 `/appData/invoiceRules`）：管理員在「待審核」或帳目頁改發票帳的科目 → 自動記一筆改正（廠商、品項、原科目→新科目、理由）；
+  「判讀規則」分頁可寫白話規則。每次 AI 判讀前端都把規則＋最新 60 筆改正帶給函式（`rules`）；同廠商＋品項完全相同的直接照改正、不問 AI。
+- **備援（AI 沒回應或員工科目留空）**：帳目標 `aiPending`，照片在 `/invoicePhotos/<帳目id>`（**不放 /appData**）。管理員在發票頁「待判讀」按「重新判讀」
+  （`rejudge`：缺欄位的整張重讀、其餘只判科目；代墊金額與照片不同不改、丟待審核），或直接選科目。不用 Claude 訂閱。
+
 ## 日常維運（機器人的工作）
 
 ```bash
