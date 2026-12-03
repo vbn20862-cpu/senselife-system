@@ -69,6 +69,8 @@ export default function Finance({ tools = false, embedTab = null }) {
   const [editPayable, setEditPayable] = useState(null)
   const [bankFilter, setBankFilter] = useState('all')
   const [bankSort, setBankSort] = useState('name')
+  const [bankQ, setBankQ] = useState('')
+  const [bankBank, setBankBank] = useState('')
   const [showPaidHistory, setShowPaidHistory] = useState(false)
   const [showPaidReimb, setShowPaidReimb] = useState(false)
   const [showAddExp, setShowAddExp] = useState(false)
@@ -175,12 +177,28 @@ export default function Finance({ tools = false, embedTab = null }) {
 
   const filteredBankAccounts = useMemo(() =>
     (data.bankAccounts || [])
+      .filter(Boolean)
       .filter(b => bankFilter === 'all' || b.type === bankFilter)
+      .filter(b => !bankBank || (b.bankCode || b.bank) === bankBank)
+      .filter(b => {
+        // 搜尋：名稱、銀行、分行（含代碼）、帳號（可只打部分數字）、備註；空白分隔＝每個字都要有
+        const words = bankQ.trim().toLowerCase().replace(/臺/g, '台').split(/\s+/).filter(Boolean)
+        if (!words.length) return true
+        const hay = [b.name, b.bank, b.bankCode, b.branch, b.branchCode, b.account, b.note].map(x => String(x ?? '')).join(' ').toLowerCase().replace(/臺/g, '台')
+        const digits = String(b.account ?? '').replace(/\D/g, '')
+        return words.every(w => hay.includes(w) || (/^\d+$/.test(w) && digits.includes(w)))
+      })
       .sort((a, b) => {
         if (bankSort === 'name') return (a.name || '').localeCompare(b.name || '', 'zh-TW')
         return (a.bank || '').localeCompare(b.bank || '', 'zh-TW')
       }),
-    [data.bankAccounts, bankFilter, bankSort])
+    [data.bankAccounts, bankFilter, bankSort, bankQ, bankBank])
+  // 銀行篩選選單：只列出現有帳戶用到的銀行
+  const bankOptions = useMemo(() => {
+    const m = new Map()
+    for (const b of (data.bankAccounts || []).filter(Boolean)) { const k = b.bankCode || b.bank; if (!k) continue; const o = m.get(k) || { k, label: b.bank || k, n: 0 }; o.n++; m.set(k, o) }
+    return [...m.values()].sort((a, b) => String(a.k).localeCompare(String(b.k)))
+  }, [data.bankAccounts])
 
   const today = new Date().toLocaleDateString('sv-SE')
   const { payables, pendingPayables, paidPayables, overduePayables, totalPending } = useMemo(() => {
@@ -1325,6 +1343,19 @@ export default function Finance({ tools = false, embedTab = null }) {
               </select>
               <button onClick={() => setShowAddBank(true)} style={{ ...E.btnPrimary, display: 'flex', alignItems: 'center', gap: '6px' }}><Plus size={15} />新增帳戶</button>
             </div>
+          </div>
+
+          {/* 搜尋＋銀行篩選 */}
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <input value={bankQ} onChange={e => setBankQ(e.target.value)} placeholder="搜尋戶名、銀行、分行、帳號、備註…"
+              style={{ ...E.input, flex: '1 1 240px', maxWidth: '360px' }} />
+            <select value={bankBank} onChange={e => setBankBank(e.target.value)}
+              style={{ border: `1px solid ${E.inputBorder}`, borderRadius: '8px', padding: '7px 10px', fontSize: '12px', backgroundColor: E.inputBg, color: E.textSecond, cursor: 'pointer', outline: 'none', maxWidth: '240px' }}>
+              <option value="">全部銀行</option>
+              {bankOptions.map(o => <option key={o.k} value={o.k}>{o.label}（{o.n}）</option>)}
+            </select>
+            {(bankQ || bankBank) && <button onClick={() => { setBankQ(''); setBankBank('') }} style={{ ...E.btnGhost, padding: '6px 12px', fontSize: '12px' }}>清除</button>}
+            <span style={{ fontSize: '12px', color: E.textMuted }}>共 {filteredBankAccounts.length} 筆</span>
           </div>
 
           {/* 帳戶卡片 */}
