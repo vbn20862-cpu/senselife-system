@@ -43,6 +43,7 @@ export default function InvoiceEntry() {
   const rules = useMemo(() => (data.invoiceRules || []).filter(Boolean), [data.invoiceRules])
   const learnedText = useMemo(() => rulesText(rules), [rules])
   const [ruleDraft, setRuleDraft] = useState('')
+  const [flash, setFlash] = useState('')
   const [rej, setRej] = useState({}) // 待判讀重新判讀的狀態：id → 'busy' | 錯誤訊息
   const staff = useMemo(() => (data.employees || []).filter(e => e && e.name && e.status !== '離職').map(e => e.name), [data.employees])
   const set = (key, patch) => setItems(list => list.map(x => x.key === key ? { ...x, ...patch } : x))
@@ -182,10 +183,13 @@ export default function InvoiceEntry() {
     if (!to || to === e.category) return
     const why = window.prompt(`把「${e.vendor}」從「${e.category || '未定'}」改成「${to}」。\n為什麼？（會教給 AI，之後類似的照這樣判；可留空）`)
     if (why === null) return
-    updateItem('expenses', e.id, { category: to, categoryBy: `管理員改正${why.trim() ? `：${why.trim()}` : ''}`, aiPending: false })
+    // 管理員親自改了科目＝這筆已審過，直接離開待審核／待判讀
+    updateItem('expenses', e.id, { category: to, categoryBy: `管理員改正${why.trim() ? `：${why.trim()}` : ''}`, aiPending: false, needsReview: false, reviewedBy: who, reviewedAt: nowStr() })
     if (e.linkedReimbursementId) updateItem('reimbursements', e.linkedReimbursementId, { category: to })
     addItem('invoiceRules', makeFix(e, e.category, to, why, who))
     logEdit({ user: who, action: '改正科目', entityType: '帳目', entityName: e.vendor, summary: `${e.category || '未定'} → ${to}（已教給 AI）` })
+    setFlash(`已把「${e.vendor}」改成「${to}」，並記進判讀規則`)
+    setTimeout(() => setFlash(''), 5000)
   }
   // 待判讀的帳目再送一次 AI：缺欄位的（source photo）整張照片重讀，其餘只依明細判科目
   async function rejudge(e) {
@@ -269,6 +273,8 @@ export default function InvoiceEntry() {
           {TABS.map(([k, l]) => <button key={k} onClick={() => setView(k)} style={{ ...E.tab(view === k), flexShrink: 0 }}>{l}</button>)}
         </div>
       )}
+
+      {flash && <div style={{ ...E.card, padding: '8px 14px', fontSize: '13px', color: '#3a6d31', background: '#f3f8ef', display: 'flex', alignItems: 'center', gap: '6px' }}><Check size={14} />{flash}</div>}
 
       {view === 'entry' && <>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
