@@ -181,7 +181,9 @@ export default function InvoiceEntry() {
   // 管理員改科目 → 記成「改正例子」，之後 AI 判讀都會帶著（同一家同樣品項直接照改）
   function recat(e, to) {
     if (!to || to === e.category) return
-    const why = window.prompt(`把「${e.vendor}」從「${e.category || '未定'}」改成「${to}」。\n為什麼？（會教給 AI，之後類似的照這樣判；可留空）`)
+    // 有些瀏覽器（內嵌面板）不支援 prompt，會直接丟錯 → 當成沒填理由照樣改
+    let why = ''
+    try { why = window.prompt(`把「${e.vendor}」從「${e.category || '未定'}」改成「${to}」。\n為什麼？（會教給 AI，之後類似的照這樣判；可留空）`) } catch { why = '' }
     if (why === null) return
     // 管理員親自改了科目＝這筆已審過，直接離開待審核／待判讀
     updateItem('expenses', e.id, { category: to, categoryBy: `管理員改正${why.trim() ? `：${why.trim()}` : ''}`, aiPending: false, needsReview: false, reviewedBy: who, reviewedAt: nowStr() })

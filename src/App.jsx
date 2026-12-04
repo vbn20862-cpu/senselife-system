@@ -43,9 +43,10 @@ function LoadingScreen() {
 
 // 等待資料載入完成
 function WaitForData({ children }) {
-  const { loading } = useApp()
-  const { authLoading } = useAuth()
-  if (loading || authLoading) return <LoadingScreen />
+  const { loading, data } = useApp()
+  const { authLoading, currentUser } = useAuth()
+  // 已登入但資料還沒到 → 繼續等（頁面都假設 data 存在）
+  if (loading || authLoading || (currentUser && !data)) return <LoadingScreen />
   return children
 }
 
@@ -74,8 +75,8 @@ function LoginPage() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <AppProvider>
           <WaitForData>
             <Routes>
               {/* 登入頁 */}
@@ -121,8 +122,8 @@ export default function App() {
               } />
             </Routes>
           </WaitForData>
-        </AuthProvider>
-      </AppProvider>
+        </AppProvider>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

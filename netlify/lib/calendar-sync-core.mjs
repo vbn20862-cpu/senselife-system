@@ -1,4 +1,5 @@
 // 共用：Google 日曆同步邏輯（排程 calendar-sync.mjs 與網址觸發 calendar-sync-now.mjs 共用）
+import { dbGet } from './fb-admin.mjs'
 import crypto from 'node:crypto'
 
 
@@ -70,7 +71,7 @@ async function gcal(token, path, init = {}) {
 }
 
 export async function syncMonths(months, { dry = false } = {}) {
-  const data = await (await fetch(`${FB}/appData.json`)).json()
+  const data = await dbGet('/appData') // 管理權限（資料庫規則已上鎖）
   const want = desiredEvents(data, months)
   if (dry) return { months, planned: [...want.values()] }
   const token = await accessToken()

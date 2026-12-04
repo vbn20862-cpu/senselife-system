@@ -8,7 +8,13 @@
 - **前端**：React 18 + Vite，單頁應用，路由在 `src/App.jsx`，選單在 `src/components/Layout.jsx`
 - **資料**：Firebase Realtime Database（REST 端點 `https://senselifemaker-default-rtdb.firebaseio.com`）
   - 業務資料在 `/appData`，帳號在 `/accounts`
-  - ⚠️ 目前規則全開（未登入可讀寫、密碼明文）——已知風險，待鎖（見待辦）
+  - **登入與權限（V26.10.06，2026-12-04）**：登入走 `netlify/functions/auth-login.mjs`（核對 `/accounts` 帳密 → 簽發 Firebase custom token，
+    claims `role/dn/un/em/empId`）→ 前端 `signInWithCustomToken`（`src/context/AuthContext.jsx`）；登入後才訂閱 `/appData`（`AppContext`）。
+    帳號管理走 `netlify/functions/accounts.mjs`（驗 ID token；管理員可增改刪、本人只能改自己的名字／信箱／密碼；永不回傳密碼）。
+    伺服器端與維運腳本一律用服務帳號管理權限：`netlify/lib/fb-admin.mjs`（Netlify 環境變數 `FIREBASE_SA_JSON_B64`；本機 `~/.config/senselife/firebase-sa.json`，**不進 repo**）。
+    `ops/_fb.mjs` 的 fbGet／fbWrite 是 async、自帶管理權限。本機開發 `vite.config.js` 的 localFunctions 外掛會在 `/.netlify/functions/<名稱>` 跑函式。
+  - 規則檔 `database.rules.json`（登入才可讀寫 /appData、/invoicePhotos；/payDrafts 只管理員；/payStatements 管理員＋本人；/accounts 只有伺服器）。
+    ⚠️ **規則是否已套用、密碼是否已雜湊，看「待辦」第一條**；套用後前端不能再直接讀寫 `/accounts`。
 - **程式碼**：GitHub `https://github.com/vbn20862-cpu/senselife-system`（**公開** repo，
   勿放任何密鑰／個資；備份檔在 `~/senselife-backups/` 不入 git）
 - **部署**：Netlify `https://senselife-system.netlify.app`
@@ -125,7 +131,7 @@ node ops/repair-garbled.mjs    # 有亂碼時 dry-run → 確認 → --fix
 人事管理頁籤（2026-10-20 整合）：班表／出勤（src/components/hr/AttendanceTab.jsx：審核＋打卡清單改刪增，取代打卡後台）／工時（WorkHoursTab.jsx，用薪資引擎）／員工（含登入帳號、重設密碼；改名雙向同步帳號）／操作紀錄。
 HR.jsx 內舊的 attendance_old、clockin_old、accounts 區塊已不顯示，確認穩定後可刪。
 
-管理員 `admin`／員工帳號見 `/accounts`（明文，待改雜湊）。員工登入靠
+管理員 `admin`／員工帳號在 `/accounts`（只有伺服器讀得到；密碼雜湊 `scrypt$salt$hash`，用 `node ops/hash-passwords.mjs` 轉換）。員工登入靠
 `accounts.name === employees.name` 對應，改名要兩邊同步。
 
 ## 2026-10-20 交接（線上 V26.09.04）
@@ -150,7 +156,9 @@ HR.jsx 內舊的 attendance_old、clockin_old、accounts 區塊已不顯示，�
 
 ## 待辦（跨 session 交接）
 
-- 🔴 Firebase 安全規則鎖定＋密碼雜湊（最大洞）
+- 🔴 Firebase 安全規則鎖定＋密碼雜湊：新登入 V26.10.06 上線、全員重新登入並驗證正常後，**經阿慶明確同意**才做兩步：
+  ① 套用 `database.rules.json`（Firebase Console 貼上，或 REST `/.settings/rules.json` 用管理權限 PUT）
+  ② `node ops/hash-passwords.mjs --fix`（自動備份；預覽不加 --fix）。做完驗證：未登入讀 `/appData.json` 應被拒、網站／ops 腳本／自動打卡（`scripts/auto-clockin.mjs`）正常，然後把本條改成已完成
 - 案件駕駛艙：案件→階段(里程碑)→交辦，已拍板「委託案五階段」範本；
   三個執行中案件的階段設定還在等阿慶回覆
 - npm audit：剩 5 個 braces（建置期）放著

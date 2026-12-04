@@ -6,16 +6,15 @@ import * as SC from '../../src/utils/salaryCalc.js'
 import * as PE from '../../src/utils/payrollEngine.js'
 import * as HO from '../../src/utils/holidays.js'
 
-const DB = 'https://senselifemaker-default-rtdb.firebaseio.com'
+import { dbGet, dbWrite } from '../lib/fb-admin.mjs' // 管理權限（資料庫規則已上鎖）
 
 export default async () => {
   process.env.TZ = 'Asia/Taipei'
   const target = defaultTargetMonth()
-  const raw = await fetch(`${DB}/appData.json`).then(r => r.json())
+  const raw = await dbGet('/appData')
   const { results, summary } = buildStatements({ raw, target, SC, PE, HO })
   const [YR, MO] = target.split('-').map(Number), now = new Date().toLocaleString('sv-SE').slice(0, 16)
-  const put = (p, body) => fetch(`${DB}${p}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(body) })
-    .then(r => { if (!r.ok) throw new Error(`寫入 ${p} 失敗：HTTP ${r.status}`) })
+  const put = (p, body) => dbWrite('PUT', p, body)
   for (const r of results) await put(`/payDrafts/${r.emp.id}/${target}`, { month: target, empName: r.emp.name, title: `${YR} 年 ${MO} 月薪資明細`, html: r.html, generatedAt: now, net: r.net })
   await put(`/payDrafts/_runs/${target}`, { generatedAt: now, summary: summary.join('\n') })
   console.log(summary.join('\n'))

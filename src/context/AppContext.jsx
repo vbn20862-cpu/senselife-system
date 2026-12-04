@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import { db } from '../firebase'
 import { ref, onValue, set } from 'firebase/database'
+import { useAuth } from './AuthContext'
 
 const AppContext = createContext(null)
 
@@ -317,9 +318,14 @@ export function AppProvider({ children }) {
   const [data, setData] = useState(null)
   const dataRef = useRef(null)
   const [loading, setLoading] = useState(true)
+  const { currentUser, authLoading, logout } = useAuth()
+  const uid = currentUser?.id || ''
 
-  // 監聽 Firebase 資料
+  // 監聽 Firebase 資料：登入後才訂閱（資料庫規則要求登入；沒登入去讀會被拒絕）
   useEffect(() => {
+    if (authLoading) return
+    if (!uid) { dataRef.current = null; setData(null); setLoading(false); return }
+    setLoading(true)
     const dbRef = ref(db, 'appData')
     const unsubscribe = onValue(dbRef, (snapshot) => {
       const val = snapshot.val()
@@ -344,9 +350,15 @@ export function AppProvider({ children }) {
         setData(initData)
       }
       setLoading(false)
+    }, (err) => {
+      // 被資料庫拒絕（登入過期、權限不符）→ 登出回登入頁，不要卡在載入畫面
+      console.error('Firebase 讀取被拒絕:', err.code, err.message)
+      setLoading(false)
+      alert('讀不到資料，請重新登入。')
+      logout()
     })
     return () => unsubscribe()
-  }, [])
+  }, [uid, authLoading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 寫入 Firebase — 使用 dataRef 確保每次寫入都基於最新資料
   // 整包寫入（僅供 batchUpdate 跨多 key 時使用）

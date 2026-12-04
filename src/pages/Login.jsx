@@ -9,16 +9,18 @@ export default function Login() {
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!username.trim() || !password) { setError('請輸入帳號與密碼'); return }
     setError('')
     setLoading(true)
-    setTimeout(() => {
-      const ok = login(username, password)
+    try {
+      const ok = await login(username, password)
       if (!ok) setError('帳號或密碼錯誤，請確認後再試')
-      setLoading(false)
-    }, 250)
+    } catch (err) {
+      setError(`登入沒有成功：${err.message || err}。請稍後再試`)
+    }
+    setLoading(false)
   }
 
   const input = {

@@ -13,3 +13,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig)
 export const db = getDatabase(app)
+
+// 登入狀態（2026-12-04）：帳密在 Netlify 函式 auth-login 驗證後，用通行證登入 Firebase，資料庫規則靠它認人
+import { getAuth } from 'firebase/auth'
+export const auth = getAuth(app)

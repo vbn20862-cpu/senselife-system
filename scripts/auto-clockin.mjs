@@ -29,6 +29,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig)
 const db = getDatabase(app)
+// 2026-12-04 資料庫規則上鎖：用服務帳號簽通行證登入（金鑰在 ~/.config/senselife/firebase-sa.json）
+import { getAuth, signInWithCustomToken } from 'firebase/auth'
+import { customToken } from '../netlify/lib/fb-admin.mjs'
+await signInWithCustomToken(getAuth(app), customToken('script_autoclockin', { role: 'admin', dn: '自動打卡腳本' }))
 
 const EMP_ID = 1
 const EMP_NAME = '林家慶'

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { E, useIsMobile } from '../styles/earth'
 import { Upload, CheckCircle, AlertCircle, Download, FileSpreadsheet } from 'lucide-react'
@@ -199,16 +200,13 @@ function parseExcelFile(file) {
 /* ── 元件 ── */
 export default function Import() {
   const { data, addItem, update } = useApp()
+  const { accounts } = useAuth()
   const mob = useIsMobile()
   const [mode, setMode] = useState('excel') // 'excel' | 'csv'
 
   // 完整資料備份匯出（含帳號）
   async function exportBackup() {
-    let accounts = []
-    try {
-      const res = await fetch('https://senselifemaker-default-rtdb.firebaseio.com/accounts.json')
-      accounts = await res.json() || []
-    } catch { /* 帳號抓不到就只備份主資料 */ }
+    // 帳號清單來自登入狀態（管理員才有，不含密碼；密碼只存在伺服器端）
     const backup = { _backupAt: new Date().toLocaleString('sv-SE'), appData: data, accounts }
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)

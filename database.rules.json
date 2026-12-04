@@ -1,6 +1,30 @@
 {
   "rules": {
-    ".read": true,
-    ".write": true
+    ".read": false,
+    ".write": false,
+    "appData": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "invoicePhotos": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "payDrafts": {
+      ".read": "auth != null && auth.token.role === 'admin'",
+      ".write": "auth != null && auth.token.role === 'admin'"
+    },
+    "payStatements": {
+      ".read": "auth != null && auth.token.role === 'admin'",
+      ".write": "auth != null && auth.token.role === 'admin'",
+      "$emp": {
+        ".read": "auth != null && auth.token.empId === $emp",
+        "$month": {
+          "ackAt": { ".write": "auth != null && auth.token.empId === $emp" },
+          "ackBy": { ".write": "auth != null && auth.token.empId === $emp" },
+          "expenseId": { ".write": "auth != null && auth.token.empId === $emp" }
+        }
+      }
+    }
   }
 }
